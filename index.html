@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kill Ports — Developer's Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #ff4757;
+    --accent2: #ffa502;
+    --accent3: #2ed573;
+    --accent4: #1e90ff;
+    --text: #e8e8f0;
+    --muted: #6b6b85;
+    --glow: rgba(255,71,87,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,71,87,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,71,87,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -20%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(255,71,87,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    animation: pulse 8s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { transform: translate(0,0) scale(1); opacity: 0.5; }
+    to { transform: translate(5%,5%) scale(1.1); opacity: 1; }
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(255,71,87,0.12);
+    border: 1px solid rgba(255,71,87,0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+
+  h1 span {
+    color: var(--accent);
+    position: relative;
+  }
+
+  h1 span::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+    opacity: 0.4;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 300;
+  }
+
+  /* SECTION HEADERS */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .section-title .line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-title .icon {
+    font-size: 1.2rem;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card:hover {
+    border-color: rgba(255,71,87,0.3);
+    transform: translateY(-1px);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .tag-red { background: rgba(255,71,87,0.15); color: var(--accent); border: 1px solid rgba(255,71,87,0.2); }
+  .tag-yellow { background: rgba(255,165,2,0.15); color: var(--accent2); border: 1px solid rgba(255,165,2,0.2); }
+  .tag-green { background: rgba(46,213,115,0.15); color: var(--accent3); border: 1px solid rgba(46,213,115,0.2); }
+  .tag-blue { background: rgba(30,144,255,0.15); color: var(--accent4); border: 1px solid rgba(30,144,255,0.2); }
+
+  .card-desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 300;
+  }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: #080810;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+
+  .code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.2);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .copy-btn:hover {
+    background: rgba(255,71,87,0.2);
+    border-color: var(--accent);
+  }
+
+  .copy-btn.copied {
+    background: rgba(46,213,115,0.15);
+    border-color: rgba(46,213,115,0.3);
+    color: var(--accent3);
+  }
+
+  .copy-btn svg { width: 13px; height: 13px; }
+
+  code {
+    display: block;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+    color: #c9d1d9;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .kw { color: #ff7979; }
+  .cm { color: #4a4a6a; font-style: italic; }
+  .st { color: #ffeaa7; }
+  .nm { color: #74b9ff; }
+  .op { color: #fd79a8; }
+
+  /* PORTS TABLE */
+  .ports-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .port-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    cursor: default;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .port-card:hover {
+    border-color: rgba(255,71,87,0.25);
+    background: var(--surface2);
+  }
+
+  .port-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--accent);
+    min-width: 52px;
+    text-align: center;
+    background: rgba(255,71,87,0.08);
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,71,87,0.15);
+  }
+
+  .port-info { flex: 1; }
+  .port-name { font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+  .port-use { font-size: 0.75rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  .port-copy {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .port-copy:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .port-copy.copied {
+    border-color: var(--accent3);
+    color: var(--accent3);
+  }
+
+  /* WARNING BOX */
+  .warning {
+    background: rgba(255,165,2,0.05);
+    border: 1px solid rgba(255,165,2,0.2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: #c8a84b;
+    line-height: 1.7;
+  }
+
+  .warning strong { color: var(--accent2); display: block; margin-bottom: 4px; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; }
+
+  .info {
+    background: rgba(30,144,255,0.05);
+    border: 1px solid rgba(30,144,255,0.2);
+    border-left: 3px solid var(--accent4);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: #7ab4f5;
+    line-height: 1.7;
+  }
+
+  .info strong { color: var(--accent4); display: block; margin-bottom: 4px; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* STEPS */
+  .steps {
+    counter-reset: step;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .step-num {
+    counter-increment: step;
+    min-width: 24px;
+    height: 24px;
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step span { color: var(--text); font-weight: 500; }
+
+  /* SECTION SPACING */
+  section { margin-bottom: 48px; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+  }
+
+  /* QUICK KILL SECTION */
+  .quick-kill {
+    background: linear-gradient(135deg, rgba(255,71,87,0.05), rgba(255,71,87,0.02));
+    border: 1px solid rgba(255,71,87,0.2);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 48px;
+  }
+
+  .quick-kill h3 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .quick-btn {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,71,87,0.05); }
+  .quick-btn.copied { border-color: var(--accent3); color: var(--accent3); }
+  .quick-btn .ql { color: var(--muted); font-size: 0.68rem; }
+
+  @media (max-width: 600px) {
+    .ports-grid { grid-template-columns: 1fr; }
+    .quick-grid { grid-template-columns: 1fr 1fr; }
+    code { font-size: 0.72rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">🔫 Developer's Command Center</div>
+    <h1>Kill <span>Ports</span> Like a Pro</h1>
+    <p class="subtitle">// Windows · PowerShell · Task Manager · CMD</p>
+  </header>
+
+  <!-- QUICK KILL BUTTONS -->
+  <div class="quick-kill">
+    <h3>⚡ One-Click Kill — Common Ports</h3>
+    <div class="quick-grid" id="quickGrid"></div>
+  </div>
+
+  <!-- SECTION 1: FIND PORT -->
+  <section>
+    <div class="section-title">
+      <span class="icon">🔍</span>
+      Step 1 — Find What's Using a Port
+      <div class="line"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Check a Specific Port <span class="tag tag-yellow">PowerShell / CMD</span></div>
+      </div>
+      <p class="card-desc">// Replace 3000 with any port number you want to check</p>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Find what is using port 3000</span>
+netstat <span class="op">-ano</span> | findstr <span class="st">:3000</span>
+
+<span class="cm"># Output will look like:</span>
+<span class="cm"># TCP   0.0.0.0:3000   0.0.0.0:0   LISTENING   12345</span>
+<span class="cm">#                                              ^^^^^ This is the PID</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">List ALL Active Ports <span class="tag tag-blue">Full Scan</span></div>
+      </div>
+      <p class="card-desc">// Shows every port currently in use on your machine</p>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># List all listening ports with PID</span>
+netstat <span class="op">-ano</span> | findstr <span class="st">LISTENING</span>
+
+<span class="cm"># Find process name by PID (replace 12345)</span>
+tasklist | findstr <span class="st">12345</span></code>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: KILL BY PID -->
+  <section>
+    <div class="section-title">
+      <span class="icon">💀</span>
+      Step 2 — Kill By PID
+      <div class="line"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill Using PID <span class="tag tag-red">Instant Kill</span></div>
+      </div>
+      <p class="card-desc">// After finding the PID from netstat, use this to kill it</p>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Kill by PID (replace 12345 with your actual PID)</span>
+taskkill <span class="op">/PID</span> <span class="nm">12345</span> <span class="op">/F</span>
+
+<span class="cm"># /F = Force kill (no confirmation popup)</span></code>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: ONE-LINERS -->
+  <section>
+    <div class="section-title">
+      <span class="icon">⚡</span>
+      One-Liner Commands — Find & Kill Together
+      <div class="line"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill Port 3000 <span class="tag tag-yellow">Next.js / Node</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="kw">for</span> /f <span class="st">"tokens=5"</span> %a in (<span class="st">'netstat -ano ^| findstr :3000'</span>) <span class="kw">do</span> taskkill <span class="op">/PID</span> %a <span class="op">/F</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill Port 5173 <span class="tag tag-blue">Vite / Frontend</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="kw">for</span> /f <span class="st">"tokens=5"</span> %a in (<span class="st">'netstat -ano ^| findstr :5173'</span>) <span class="kw">do</span> taskkill <span class="op">/PID</span> %a <span class="op">/F</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill Port 8080 <span class="tag tag-green">Backend / API</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="kw">for</span> /f <span class="st">"tokens=5"</span> %a in (<span class="st">'netstat -ano ^| findstr :8080'</span>) <span class="kw">do</span> taskkill <span class="op">/PID</span> %a <span class="op">/F</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill ALL Node.js Processes <span class="tag tag-red">Nuclear Option</span></div>
+      </div>
+      <p class="card-desc">// Kills every node process at once — use when multiple ports are stuck</p>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Kill all node.exe processes</span>
+taskkill <span class="op">/IM</span> node.exe <span class="op">/F</span>
+
+<span class="cm"># Kill all python processes</span>
+taskkill <span class="op">/IM</span> python.exe <span class="op">/F</span>
+
+<span class="cm"># Kill all java processes</span>
+taskkill <span class="op">/IM</span> java.exe <span class="op">/F</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">PowerShell — Modern Way <span class="tag tag-blue">PS Only</span></div>
+      </div>
+      <p class="card-desc">// More readable syntax — works in PowerShell (not CMD)</p>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Find and kill port 3000 using PowerShell</span>
+Get-NetTCPConnection <span class="op">-LocalPort</span> <span class="nm">3000</span> | Select-Object <span class="op">-ExpandProperty</span> OwningProcess | <span class="kw">ForEach-Object</span> { Stop-Process <span class="op">-Id</span> $_ <span class="op">-Force</span> }
+
+<span class="cm"># Short version</span>
+(Get-NetTCPConnection <span class="op">-LocalPort</span> <span class="nm">3000</span>).OwningProcess | Stop-Process <span class="op">-Force</span></code>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: TASK MANAGER -->
+  <section>
+    <div class="section-title">
+      <span class="icon">🖱️</span>
+      Task Manager Method — Visual Way
+      <div class="line"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill via Task Manager <span class="tag tag-green">No Terminal</span></div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div>Press <span>Ctrl + Shift + Esc</span> to open Task Manager instantly</div></div>
+        <div class="step"><div class="step-num">2</div><div>Click the <span>Details</span> tab at the top</div></div>
+        <div class="step"><div class="step-num">3</div><div>Look for <span>node.exe</span> (Next.js), <span>python.exe</span>, or <span>java.exe</span></div></div>
+        <div class="step"><div class="step-num">4</div><div>Right-click the process → <span>End Task</span></div></div>
+        <div class="step"><div class="step-num">5</div><div>Confirm by clicking <span>End Process</span> in the popup</div></div>
+      </div>
+      <div class="info" style="margin-top:16px">
+        <strong>💡 Pro Tip</strong>
+        To find by PID: first run <code style="display:inline; padding:2px 6px; background:#080810; border-radius:3px; font-size:0.78rem;">netstat -ano | findstr :3000</code> to get the PID, then in Task Manager → Details tab → right-click columns → Add "PID" column → sort by PID to find it instantly.
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: POSTGRESQL SPECIAL -->
+  <section>
+    <div class="section-title">
+      <span class="icon">🐘</span>
+      PostgreSQL Port 5432 — Handle Carefully
+      <div class="line"></div>
+    </div>
+
+    <div class="warning">
+      <strong>⚠️ Warning</strong>
+      Never force-kill PostgreSQL with taskkill /F — this can corrupt your database. Always stop it properly using the service manager.
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Stop / Start PostgreSQL Properly <span class="tag tag-yellow">Safe Method</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell (run as admin)</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Stop PostgreSQL service</span>
+net stop postgresql-x64-17
+
+<span class="cm"># Start it again</span>
+net start postgresql-x64-17
+
+<span class="cm"># Check service status</span>
+Get-Service <span class="op">-Name</span> <span class="st">"postgresql*"</span></code>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: COMMON PORTS -->
+  <section>
+    <div class="section-title">
+      <span class="icon">📋</span>
+      Common Developer Ports Reference
+      <div class="line"></div>
+    </div>
+
+    <div class="ports-grid" id="portsGrid"></div>
+  </section>
+
+  <!-- SECTION 7: BONUS -->
+  <section>
+    <div class="section-title">
+      <span class="icon">🛠️</span>
+      Bonus — Useful Combos
+      <div class="line"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Check If Port Is Free <span class="tag tag-green">Before Starting App</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># If this returns nothing — port is FREE ✅</span>
+netstat <span class="op">-ano</span> | findstr <span class="st">:3000</span>
+
+<span class="cm"># If it shows LISTENING — port is OCCUPIED ❌</span></code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Kill Multiple Ports At Once <span class="tag tag-red">Batch Kill</span></div>
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-lang">powershell</span>
+          <button class="copy-btn" onclick="copyCode(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <code><span class="cm"># Kill ports 3000, 5173, and 8080 all at once</span>
+<span class="kw">foreach</span> ($port in @(<span class="nm">3000</span>, <span class="nm">5173</span>, <span class="nm">8080</span>)) {
+  $pids = (Get-NetTCPConnection <span class="op">-LocalPort</span> $port <span class="op">-ErrorAction</span> SilentlyContinue).OwningProcess
+  <span class="kw">if</span> ($pids) {
+    $pids | Stop-Process <span class="op">-Force</span>
+    Write-Host <span class="st">"✅ Killed port $port"</span>
+  } <span class="kw">else</span> {
+    Write-Host <span class="st">"⚪ Port $port was already free"</span>
+  }
+}</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">VS Code Kill Terminal Shortcut <span class="tag tag-blue">Fastest</span></div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div>Click on the terminal running your server</div></div>
+        <div class="step"><div class="step-num">2</div><div>Press <span>Ctrl + C</span> to gracefully stop it</div></div>
+        <div class="step"><div class="step-num">3</div><div>Or click the 🗑️ <span>trash icon</span> on the terminal tab to force-kill</div></div>
+        <div class="step"><div class="step-num">4</div><div>Or press <span>Ctrl + Shift + `</span> to open a fresh terminal</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>KILL-PORTS-GUIDE · WINDOWS DEVELOPER REFERENCE · COPY ANY COMMAND ABOVE</p>
+  </footer>
+
+</div>
+
+<script>
+  // Port data
+  const ports = [
+    { port: '3000', name: 'Next.js / Node', use: 'Default dev server', color: 'yellow' },
+    { port: '3001', name: 'React CRA', use: 'Create React App dev', color: 'blue' },
+    { port: '4000', name: 'GraphQL', use: 'Apollo / Hasura', color: 'red' },
+    { port: '5000', name: 'Flask / Express', use: 'Python / Node backend', color: 'green' },
+    { port: '5173', name: 'Vite', use: 'Vite dev server', color: 'blue' },
+    { port: '5432', name: 'PostgreSQL', use: 'Database server 🐘', color: 'yellow' },
+    { port: '6379', name: 'Redis', use: 'Cache / queue server', color: 'red' },
+    { port: '8000', name: 'Django / FastAPI', use: 'Python web framework', color: 'green' },
+    { port: '8080', name: 'HTTP Alt / Nginx', use: 'Proxy / Java apps', color: 'blue' },
+    { port: '8443', name: 'HTTPS Alt', use: 'Secure dev server', color: 'green' },
+    { port: '9000', name: 'PHP-FPM / SonarQ', use: 'Code quality tools', color: 'yellow' },
+    { port: '27017', name: 'MongoDB', use: 'NoSQL database', color: 'green' },
+  ];
+
+  // Quick kill data
+  const quickKills = [
+    { port: 3000, label: 'Port 3000 — Next.js' },
+    { port: 5173, label: 'Port 5173 — Vite' },
+    { port: 8080, label: 'Port 8080 — HTTP Alt' },
+    { port: 5000, label: 'Port 5000 — Flask' },
+    { port: 8000, label: 'Port 8000 — Django' },
+    { port: 4000, label: 'Port 4000 — GraphQL' },
+    { port: 3001, label: 'Port 3001 — React' },
+    { port: 9000, label: 'Port 9000 — PHP' },
+  ];
+
+  // Render ports grid
+  const portsGrid = document.getElementById('portsGrid');
+  ports.forEach((p, i) => {
+    const cmd = `for /f "tokens=5" %a in ('netstat -ano ^| findstr :${p.port}') do taskkill /PID %a /F`;
+    const el = document.createElement('div');
+    el.className = 'port-card';
+    el.style.animationDelay = `${i * 0.05}s`;
+    el.innerHTML = `
+      <div class="port-number">${p.port}</div>
+      <div class="port-info">
+        <div class="port-name">${p.name}</div>
+        <div class="port-use">${p.use}</div>
+      </div>
+      <button class="port-copy" onclick="copyText(this, \`${cmd}\`)">COPY KILL</button>
+    `;
+    portsGrid.appendChild(el);
+  });
+
+  // Render quick kill buttons
+  const quickGrid = document.getElementById('quickGrid');
+  quickKills.forEach(q => {
+    const cmd = `for /f "tokens=5" %a in ('netstat -ano ^| findstr :${q.port}') do taskkill /PID %a /F`;
+    const btn = document.createElement('button');
+    btn.className = 'quick-btn';
+    btn.innerHTML = `<span>${q.label}</span><span class="ql">Click to copy kill command</span>`;
+    btn.onclick = () => copyText(btn, cmd);
+    quickGrid.appendChild(btn);
+  });
+
+  // Copy functions
+  function copyCode(btn) {
+    const code = btn.closest('.code-block').querySelector('code');
+    const text = code.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg> Copied!`;
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy`;
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  function copyText(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      const original = btn.innerHTML;
+      btn.innerHTML = btn.classList.contains('quick-btn')
+        ? `<span>✅ Copied!</span><span class="ql">Paste in terminal & run</span>`
+        : '✅ COPIED!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.innerHTML = original;
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
